@@ -24,6 +24,7 @@ use Base3\CoreFoundation\Microservice\Api\IMicroserviceConnector;
 class FakeEntityDataConnector implements IMicroserviceConnector {
 
 	public ?array $entriesResult = null;
+	public ?array $pageResult = null;
 	public ?array $entryResult = null;
 	public int|string|null $createResult = null;
 	public int|string|null $updateResult = null;
@@ -40,6 +41,12 @@ class FakeEntityDataConnector implements IMicroserviceConnector {
 		$this->lastCall = 'getEntries';
 		$this->lastArgs = [$options];
 		return $this->entriesResult;
+	}
+
+	public function getEntriesPage(array $options = []): ?array {
+		$this->lastCall = 'getEntriesPage';
+		$this->lastArgs = [$options];
+		return $this->pageResult;
 	}
 
 	public function getEntry(int|string $id, array $options = []): ?array {

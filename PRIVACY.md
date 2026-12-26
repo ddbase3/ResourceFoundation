@@ -241,3 +241,13 @@ decisions and native rights administration now use the shared BASE3 authorizatio
 contracts; ResourceFoundation only exposes its remaining resource/data interfaces.
 Concrete resource backends continue to own access filtering, any personal data
 contained in their entities, native grant retention and deletion.
+
+## Bounded entity pages (5.1.0)
+
+The existing entity data interface also returns a pre-pagination total for
+the actor-visible selection. Counts may reveal information and must be
+filtered by exactly the same resource restrictions as page contents.
+Requested localized type labels are existing resource metadata.
+A failed query must not become an empty result or zero count. No storage,
+credentials, recipients, retention or transfer are added by the interface
+or proxy. The backend remains responsible for authorization and retention.

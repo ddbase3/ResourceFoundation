@@ -187,6 +187,7 @@ Generic CRUD service for entity-like resources.
 
 ```php
 public function getEntries(array $options = []): array;
+public function getEntriesPage(array $options = []): array;
 public function getEntry(int|string $id, array $options = []): ?array;
 public function createEntry(array $data): int|string;
 public function updateEntry(int|string $id, array $patch): int|string;
@@ -207,6 +208,31 @@ $entry = $entityDataService->getEntry(42, [
 	'loadmetadata' => true
 ]);
 ```
+
+The bounded page operation (5.1.0) preserves the same native selection
+and load options and returns the pre-pagination total:
+
+```php
+$page = $entityDataService->getEntriesPage([
+	'alloc' => 42,
+	'limitcount' => 10,
+	'limitoffset' => 20,
+	'loadname' => true,
+	'loadtype' => true,
+	'loadtypename' => true
+]);
+// ['items' => [...], 'total' => 57]
+```
+
+Bounds are integer limit 1..100 and offset 0..10000000. A successful empty
+page can still have a positive total. The backend counts distinct readable
+matching entries before pagination, including its active profile and native
+authorization conditions. It determines stable ordering; a type display name,
+when requested, is localized data or null when no description exists.
+The original getEntries result and semantics remain unchanged.
+The new method is required for implementations of IEntityDataService:
+unimplemented page queries must reject explicitly rather than infer a total from
+a partial list. Update all concrete implementations and test doubles together.
 
 ### `IEntityFileService`
 
@@ -481,6 +507,10 @@ reconcile deletions must not interpret a failed remote read as a complete empty
 source. The backend still determines the filters, authorization and any
 pagination semantics.
 
+
+The new page method delegates the existing entity-data transport operation
+of the same name. The proxy rejects malformed, missing or negative-total
+results and never substitutes an empty page on failure.
 
 Proxy classes:
 

@@ -50,6 +50,33 @@ class EntityDataProxyTest extends TestCase {
 		$proxy->getEntries(['type' => 'file']);
 	}
 
+	public function testGetEntriesPageDelegatesAndPreservesEmptyPageWithTotal(): void {
+		$conn = new FakeEntityDataConnector();
+		$proxy = new EntityDataProxy($conn);
+		$options = ['limitcount' => 10, 'limitoffset' => 100, 'alloc' => 42];
+		$conn->pageResult = ['items' => [], 'total' => 87];
+		self::assertSame($conn->pageResult, $proxy->getEntriesPage($options));
+		self::assertSame('getEntriesPage', $conn->lastCall);
+		self::assertSame([$options], $conn->lastArgs);
+		$conn->pageResult = ['items' => [['id' => 41]], 'total' => 87];
+		self::assertSame($conn->pageResult, $proxy->getEntriesPage(['limitcount' => 1]));
+	}
+
+	public function testGetEntriesPageRejectsMissingOrInvalidResult(): void {
+		$conn = new FakeEntityDataConnector();
+		$proxy = new EntityDataProxy($conn);
+		foreach ([null, [], ['items' => [], 'total' => -1], ['items' => [], 'total' => '0'],
+			['items' => [4 => ['id' => 41]], 'total' => 1], ['items' => [['id' => 41]], 'total' => 0]] as $invalid) {
+			$conn->pageResult = $invalid;
+			try {
+				$proxy->getEntriesPage();
+				self::fail('Invalid native page was accepted.');
+			} catch (\RuntimeException $exception) {
+				self::assertStringContainsString('valid page result', $exception->getMessage());
+			}
+		}
+	}
+
 	public function testGetEntryDelegates(): void {
 		$conn = new FakeEntityDataConnector();
 		$proxy = new EntityDataProxy($conn);

@@ -39,6 +39,27 @@ interface IEntityDataService {
 	public function getEntries(array $options = []): array;
 
 	/**
+	 * Returns one bounded page of the same actor-visible entity selection as
+	 * getEntries(), together with its total before pagination.
+	 * The result uses the same filters, profile, access restrictions, ordering
+	 * and field loading instructions; the total counts distinct matching
+	 * entities before limit and offset. A backend must not infer the total
+	 * from a partial list or conceal an unavailable count as zero.
+	 * limitcount is an integer from 1 to 100 (default 50); limitoffset is an
+	 * integer from 0 to 10000000 (default 0). The backend provides a stable
+	 * order with an identifier tiebreaker. When loadtypename is true, the
+	 * row includes typename (the localized type label, null if not available).
+	 * No writes or persistent state changes. Concurrent changes across
+	 * requests may alter subsequent pages.
+	 *
+	 * @param array $options Query/load options as for getEntries, including page bounds.
+	 * @return array{items:array,total:int} Native entity rows and pre-pagination total.
+	 * @throws \InvalidArgumentException Invalid or unsupported query/page options.
+	 * @throws \RuntimeException If the backend cannot supply a trustworthy page and total.
+	 */
+	public function getEntriesPage(array $options = []): array;
+
+	/**
 	 * Returns a single entity by its identifier.
 	 * Can include options for lazy-loading related data (e.g. tags, relations).
 	 *

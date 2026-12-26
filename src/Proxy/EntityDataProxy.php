@@ -37,6 +37,19 @@ class EntityDataProxy implements IEntityDataService {
 		return $entries;
 	}
 
+	public function getEntriesPage(array $options = []): array {
+		$page = $this->entityDataService->getEntriesPage($options);
+		if (!is_array($page) || !is_array($page['items'] ?? null) || !array_is_list($page['items'])
+			|| !is_int($page['total'] ?? null) || $page['total'] < 0
+			|| count($page['items']) > $page['total']) {
+			throw new RuntimeException('Entity data microservice did not return a valid page result.');
+		}
+		foreach ($page['items'] as $row) {
+			if (!is_array($row)) throw new RuntimeException('Entity data microservice did not return a valid page result.');
+		}
+		return $page;
+	}
+
 	public function getEntry(int|string $id, array $options = []): ?array {
 		return $this->entityDataService->getEntry($id, $options);
 	}
