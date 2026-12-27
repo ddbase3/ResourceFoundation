@@ -93,6 +93,58 @@ final class EntityActivityProxyTest extends TestCase {
 			['getComments', [22, ['loadfullname' => true]]]], $connector->calls);
 	}
 
+	public function testSummaryUsesOneNativeOperationAndConfirmsEmptyAndMissingAuthors(): void {
+		$connector = new RecordingEntityConnector();
+		$proxy = new EntityActivityProxy($connector);
+		$empty = ['entry_id' => 'entry-1', 'comment_count' => 0, 'created' => null, 'lastchanged' => null];
+		$connector->responses['getActivitySummary'] = $empty;
+		self::assertSame($empty, $proxy->getActivitySummary('entry-1'));
+		$populated = [
+			'entry_id' => 22, 'comment_count' => 3,
+			'created' => ['datetime' => '2025-01-01 01:00:00', 'fullname' => null],
+			'lastchanged' => ['datetime' => '2025-01-02 01:00:00', 'fullname' => 'Synthetic author']
+		];
+		$connector->responses['getActivitySummary'] = $populated;
+		self::assertSame($populated, $proxy->getActivitySummary(22));
+		self::assertSame([['getActivitySummary', ['entry-1']], ['getActivitySummary', [22]]], $connector->calls);
+	}
+
+	public function testSummaryFailuresCannotBecomeSuccessfulEmptySummaries(): void {
+		$valid = ['entry_id' => 22, 'comment_count' => 0, 'created' => null, 'lastchanged' => null];
+		foreach ([null, false, [], ['error' => 'Denied'],
+			['entry_id' => 23] + $valid, ['entry_id' => []] + $valid,
+			['comment_count' => -1] + $valid, ['comment_count' => '0'] + $valid,
+			['created' => []] + $valid, ['created' => ['datetime' => '2025-01-01', 'fullname' => []]] + $valid,
+			['lastchanged' => ['datetime' => '', 'fullname' => null]] + $valid,
+			['created' => ['datetime' => '2025-01-01']] + $valid,
+			array_diff_key($valid, ['created' => true]) + ['unexpected' => null],
+			$valid + ['extra' => true]] as $response) {
+			$connector = new RecordingEntityConnector();
+			$connector->responses['getActivitySummary'] = $response;
+			$proxy = new EntityActivityProxy($connector);
+			try {
+				$proxy->getActivitySummary(22);
+				self::fail('Unconfirmed summary accepted.');
+			} catch (RuntimeException $exception) {
+				self::assertNotSame('', $exception->getMessage());
+			}
+			self::assertSame([['getActivitySummary', [22]]], $connector->calls);
+		}
+	}
+
+	public function testSummaryDenialIsPropagatedWithoutRetry(): void {
+		$connector = new RecordingEntityConnector();
+		$denied = new \Base3\ResourceFoundation\Exception\AccessDeniedException('Denied');
+		$connector->failures['getActivitySummary'] = $denied;
+		try {
+			(new EntityActivityProxy($connector))->getActivitySummary(22);
+			self::fail('Denied summary accepted.');
+		} catch (\Base3\ResourceFoundation\Exception\AccessDeniedException $exception) {
+			self::assertSame($denied, $exception);
+		}
+		self::assertSame([['getActivitySummary', [22]]], $connector->calls);
+	}
+
 	public function testAddCommentKeepsParentAndReturnsRemoteId(): void {
 		$connector = new RecordingEntityConnector();
 		$connector->responses['addComment'] = 'comment-7';

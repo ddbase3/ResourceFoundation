@@ -259,3 +259,14 @@ author name is returned by a supporting backend in the existing authorized
 response, not through a new directory service. No new persistence, recipient
 or retention rule is created by this proxy. Backend authorization, transport
 protection and the actual consumer's processing remain deployment concerns.
+
+## Bounded activity summary (5.1.2)
+
+The summary uses the existing entity activity service, requesting the
+entity identifier, comment count, at most two activity timestamps and
+nullable current stored author names. It does not expose comment bodies,
+log lists or author identifiers, and requires native entity view access.
+No new recipients, grants, persistent data, retention or deletion mechanism
+are introduced. The existing transport and consumer's access, logging,
+retention, deletion and deployment-specific privacy obligations still apply.
+Failed or denied reads do not disclose a fabricated summary.

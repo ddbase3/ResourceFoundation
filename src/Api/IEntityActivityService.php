@@ -37,6 +37,23 @@ interface IEntityActivityService {
 	public function getLogs(int|string $entryId, array $options = []): array;
 
 	/**
+	 * Returns a bounded activity summary for the requested entity and current actor.
+	 * The earliest native creation action and latest non-read action are selected
+	 * in chronological order, with the native log ID breaking timestamp ties.
+	 * All comments, including replies, are counted without loading comment bodies.
+	 * Missing matching log rows are null; an absent author name is null.
+	 * The operation is read-only and requires the same native view authorization
+	 * as getLogs and getComments. It must not infer activity from entity timestamps.
+	 * @param int|string $entryId Entity identifier, echoed in the result.
+	 * @return array{entry_id:int|string,comment_count:int,created:?array{datetime:string,fullname:?string},lastchanged:?array{datetime:string,fullname:?string}}
+	 *   Confirmed summary; zero comments and two null log projections are valid.
+	 *   The count is nonnegative; timestamps use the backend's native format.
+	 * @throws \RuntimeException On denied, unsupported or unconfirmed read.
+	 * @throws \InvalidArgumentException If the identifier is not valid for the backend.
+	 */
+	public function getActivitySummary(int|string $entryId): array;
+
+	/**
 	 * Adds one log entry for trusted native callers, where supported.
 	 * Remote callers must not be able to fabricate native audit history.
 	 * @param int|string $entryId Entity identifier.

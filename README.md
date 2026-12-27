@@ -470,6 +470,7 @@ Logs and comments attached to entries.
 
 ```php
 public function getLogs(int|string $entryId, array $options = []): array;
+public function getActivitySummary(int|string $entryId): array;
 public function addLog(int|string $entryId, string $action, ?int $userId = null): void;
 public function getComments(int|string $entryId, array $options = []): array;
 public function addComment(int|string $entryId, string $comment, ?int $parentId = null): int|string;
@@ -689,3 +690,34 @@ operation and an external endpoint may reject it.
 
 Run `test/Proxy/EntityActivityProxyTest.php` for the empty, malformed,
 denied, and name projection cases.
+
+## Bounded activity summary (5.1.2)
+
+`IEntityActivityService::getActivitySummary($entryId)` uses the existing
+activity service and proxy. For example, a confirmed response is:
+
+```php
+[
+	'entry_id' => 22,
+	'comment_count' => 3,
+	'created' => ['datetime' => '2025-01-01 01:00:00', 'fullname' => null],
+	'lastchanged' => ['datetime' => '2025-01-02 01:00:00', 'fullname' => 'Synthetic author']
+]
+```
+
+The requested identifier is echoed; the count includes all comments and
+replies. Select the earliest native creation and latest native non-read
+log, resolving equal timestamps by native log ID. Each missing log is
+`null`, not an entry timestamp; a missing author name is `null`. The
+summary is explicitly read-only and subject to native entry view access.
+Consumers receive no comment bodies or full log lists. A failed, denied,
+unsupported or malformed response throws, including an incorrect target
+identifier. No retry or fallback to downloading activity lists is allowed.
+Existing methods and their contracts are unchanged.
+
+Deploy the interface and all concrete implementations together. The proxy
+and Memora / Base3XrmWebsite implementations are affected; host usermanager
+and authorization adapters do not implement this entity activity interface.
+Check additional installed modules before updating the contract. Run
+`test/Proxy/EntityActivityProxyTest.php` to verify the new response contract,
+including denied, malformed and empty results.

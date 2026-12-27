@@ -32,6 +32,28 @@ class EntityActivityProxy implements IEntityActivityService {
 	}
 
 
+	public function getActivitySummary(int|string $entryId): array {
+		$result = $this->entityActivityService->getActivitySummary($entryId);
+		if (!is_array($result) || count($result) !== 4
+			|| (!is_int($result['entry_id'] ?? null) && !is_string($result['entry_id'] ?? null))
+			|| (string)$result['entry_id'] !== (string)$entryId
+			|| !is_int($result['comment_count'] ?? null) || $result['comment_count'] < 0) {
+			throw new \RuntimeException('Entity activity summary not confirmed.');
+		}
+		foreach (['created', 'lastchanged'] as $key) {
+			if (!array_key_exists($key, $result)) throw new \RuntimeException('Incomplete activity summary.');
+			$row = $result[$key];
+			if ($row !== null && (!is_array($row) || count($row) !== 2
+				|| !is_string($row['datetime'] ?? null) || $row['datetime'] === ''
+				|| !array_key_exists('fullname', $row)
+				|| ($row['fullname'] !== null && !is_string($row['fullname'])))) {
+				throw new \RuntimeException('Invalid activity summary log projection.');
+			}
+		}
+		return $result;
+	}
+
+
 	public function addLog(int|string $entryId, string $action, ?int $userId = null): void {
 		$this->entityActivityService->addLog($entryId, $action, $userId);
 	}
