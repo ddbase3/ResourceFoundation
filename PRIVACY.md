@@ -251,3 +251,11 @@ Requested localized type labels are existing resource metadata.
 A failed query must not become an empty result or zero count. No storage,
 credentials, recipients, retention or transfer are added by the interface
 or proxy. The backend remains responsible for authorization and retention.
+
+## Activity read response and optional author projection
+
+Only a confirmed response is treated as an activity result. An optional
+author name is returned by a supporting backend in the existing authorized
+response, not through a new directory service. No new persistence, recipient
+or retention rule is created by this proxy. Backend authorization, transport
+protection and the actual consumer's processing remain deployment concerns.

@@ -39,12 +39,58 @@ final class EntityActivityProxyTest extends TestCase {
 		$this->assertSame([['getComments', [9, ['includeArchived' => false]]]], $connector->calls);
 	}
 
-	public function testAbsentLogAndCommentListsReturnEmptyArrays(): void {
+	public function testConfirmedEmptyLogAndCommentListsRemainEmpty(): void {
 		$connector = new RecordingEntityConnector();
+		$connector->responses = ['getLogs' => [], 'getComments' => []];
 		$proxy = new EntityActivityProxy($connector);
 		$this->assertSame([], $proxy->getLogs(1));
 		$this->assertSame([], $proxy->getComments(2));
 		$this->assertSame([['getLogs', [1, []]], ['getComments', [2, []]]], $connector->calls);
+	}
+
+	public function testUnconfirmedOrMalformedActivityReadsThrow(): void {
+		foreach (['getLogs', 'getComments'] as $method) {
+			foreach ([null, false, '', 'not json', 1, ['error' => 'Denied'], ['unexpected' => []], [false]] as $response) {
+				$connector = new RecordingEntityConnector();
+				$connector->responses[$method] = $response;
+				$proxy = new EntityActivityProxy($connector);
+				try {
+					$proxy->$method(22);
+					self::fail('Unconfirmed activity read accepted.');
+				} catch (RuntimeException $exception) {
+					self::assertNotSame('', $exception->getMessage());
+				}
+				self::assertSame([[$method, [22, []]]], $connector->calls);
+			}
+		}
+	}
+
+	public function testReadAuthorizationFailurePropagatesWithoutRetry(): void {
+		foreach (['getLogs', 'getComments'] as $method) {
+			$connector = new RecordingEntityConnector();
+			$denied = new \Base3\ResourceFoundation\Exception\AccessDeniedException('Denied');
+			$connector->failures[$method] = $denied;
+			$proxy = new EntityActivityProxy($connector);
+			try {
+				$proxy->$method(22);
+				self::fail('Denied read did not propagate.');
+			} catch (\Base3\ResourceFoundation\Exception\AccessDeniedException $exception) {
+				self::assertSame($denied, $exception);
+			}
+			self::assertSame([[$method, [22, []]]], $connector->calls);
+		}
+	}
+
+	public function testOptionalAuthorNameIsPassedWithoutASecondLookup(): void {
+		$connector = new RecordingEntityConnector();
+		$rows = [['id' => 1, 'user_id' => 42, 'fullname' => 'Synthetic author'],
+			['id' => 2, 'user_id' => 999, 'fullname' => null]];
+		$connector->responses = ['getLogs' => $rows, 'getComments' => $rows];
+		$proxy = new EntityActivityProxy($connector);
+		self::assertSame($rows, $proxy->getLogs(22, ['loadfullname' => true]));
+		self::assertSame($rows, $proxy->getComments(22, ['loadfullname' => true]));
+		self::assertSame([['getLogs', [22, ['loadfullname' => true]]],
+			['getComments', [22, ['loadfullname' => true]]]], $connector->calls);
 	}
 
 	public function testAddCommentKeepsParentAndReturnsRemoteId(): void {

@@ -28,7 +28,7 @@ class EntityActivityProxy implements IEntityActivityService {
 
 
 	public function getLogs(int|string $entryId, array $options = []): array {
-		return $this->entityActivityService->getLogs($entryId, $options) ?? [];
+		return $this->requireConfirmedRows($this->entityActivityService->getLogs($entryId, $options));
 	}
 
 
@@ -38,7 +38,7 @@ class EntityActivityProxy implements IEntityActivityService {
 
 
 	public function getComments(int|string $entryId, array $options = []): array {
-		return $this->entityActivityService->getComments($entryId, $options) ?? [];
+		return $this->requireConfirmedRows($this->entityActivityService->getComments($entryId, $options));
 	}
 
 
@@ -54,5 +54,21 @@ class EntityActivityProxy implements IEntityActivityService {
 
 	public function deleteComment(int|string $commentId): void {
 		$this->entityActivityService->deleteComment($commentId);
+	}
+
+	/**
+	 * Preserve successful empty lists, but reject transport/authorization
+	 * failures and malformed response envelopes rather than inventing rows.
+	 * @return array<int,array<string,mixed>>
+	 * @throws \RuntimeException If the response is not a confirmed row array.
+	 */
+	private function requireConfirmedRows(mixed $result): array {
+		if (!is_array($result)) throw new \RuntimeException('Entity activity read not confirmed.');
+		foreach ($result as $key => $row) {
+			if (!is_int($key) || !is_array($row)) {
+				throw new \RuntimeException('Invalid entity activity read response.');
+			}
+		}
+		return $result;
 	}
 }

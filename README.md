@@ -676,3 +676,16 @@ Concrete implementations such as Memora provide the actual storage behavior, whi
 
 - [Frequently Asked Questions](docs/faq.md)
 - [Privacy and data processing](PRIVACY.md)
+
+## Confirmed activity reads (5.1.1)
+
+The existing activity proxy distinguishes a confirmed empty list from a
+missing, denied or malformed response. Failed reads throw instead of
+returning an empty list. A supporting backend may include the current
+stored author name as nullable `fullname` with `loadfullname: true`.
+Default fields and method signatures are unchanged; there is no second
+directory lookup or retry. Native audit log creation remains a trusted
+operation and an external endpoint may reject it.
+
+Run `test/Proxy/EntityActivityProxyTest.php` for the empty, malformed,
+denied, and name projection cases.
