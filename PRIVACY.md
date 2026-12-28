@@ -270,3 +270,13 @@ No new recipients, grants, persistent data, retention or deletion mechanism
 are introduced. The existing transport and consumer's access, logging,
 retention, deletion and deployment-specific privacy obligations still apply.
 Failed or denied reads do not disclose a fabricated summary.
+
+## Shared entity capabilities
+
+The extracted contracts move no underlying data or authorization decisions.
+Interactive queries remain actor-scoped; the native inventory can include
+private records and ACLs and is for central indexing only. Native reader IDs,
+group IDs and affected entry IDs remain within the existing backend/indexing
+boundary. Shared metadata-key filtering removes recognized credential fields,
+not arbitrary secrets in free text. No new endpoint, recipient, transfer,
+retention policy, store or credential issuance is introduced by this change.

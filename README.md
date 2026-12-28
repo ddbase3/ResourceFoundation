@@ -721,3 +721,60 @@ and authorization adapters do not implement this entity activity interface.
 Check additional installed modules before updating the contract. Run
 `test/Proxy/EntityActivityProxyTest.php` to verify the new response contract,
 including denied, malformed and empty results.
+
+## Entity query and native capabilities
+
+IEntityReadService is the existing bounded query contract, independent of the
+inventory and standard IEntityDataService CRUD contract. Both may be implemented
+by the same data service. All reads use the current trusted actor, never a
+caller-selected actor. An unavailable capability must not be mocked or reported
+as a successful empty result.
+
+Criteria are ANDed. entry_ids, entry_uuids, types, modules are OR lists
+within their respective criterion. A module uses its registered type and required
+system tags. system_tags_all, system_tags_any, system_tags_none have their
+usual all/any/exclusion meanings; empty selection lists never broaden a query.
+archive supports all, none, archived, defaulting to all.
+search accepts query, mode (auto, phonetic, keyword, contains, exact, phrase,
+prefix), required_terms, any_terms, excluded_terms. Phrase matches a contiguous
+sequence within a field. where accepts a field/operator/value condition or nested
+and, or, not expressions (depth 4). Fields include entry identity, name, type,
+archive, dellock, created, changed, registered data.FIELD and metadata.KEY with
+an optional JSON key path. Typed fields need a known type. related takes a list
+of exists/not_exists operators and nested queries (at most three hops); every
+path entry must be readable. Negative tests examine only readable matching neighbors.
+
+searchReadEntries accepts the existing four projection sections, up to three
+order fields, limit 1..100 and a nonnegative offset. It returns items, total
+(optional), limit, offset, has_more, next_offset. The native ID is a stable
+ordering tiebreaker; offset pagination is not a concurrent snapshot.
+entry_id, uppercase hexadecimal entry_uuid and type are always present in
+exact projections. An empty fields list requests only those identities. fields
+and nonempty include are mutually exclusive. In exact projections unrequested
+fields are omitted, selected but missing values are null, and whole sections
+cannot be combined with individual keys of that section. countReadEntries
+counts distinct readable entries; aggregateReadEntries supports count, sum,
+min, max and avg over validated numeric fields, up to two grouping fields,
+month buckets or a single system_tag/metadata_key count grouping. Hidden rows
+never contribute. getReadFields exposes the installed readable typed schema.
+Backend-specific search implementations and physical schemas remain backend-owned.
+
+IEntityTypeCatalog and IEntitySystemTagCatalog expose existing registered
+definitions, not a second catalog. EntityFieldPolicy shares the existing
+credential-key redaction and field vocabulary; backend-specific schema exclusions
+still apply. It is not a free-text secret scanner.
+
+IEntityTransactionalWriteService extends the existing entity data API with
+its local transaction and writable field schema. A PHP callback executes only
+inside the native transaction; it is not a transport operation.
+IEntityStructureAdministrationService preserves existing prepare/commit
+fingerprints and native authorization. Neither grants new rights.
+
+IEntityInventoryReader, IEntityInventoryGrantReader and IEntityReaderIdentity
+are native indexing capabilities. Inventory snapshots contain unrestricted
+entries and direct grants, so they must never be exposed to interactive tools
+or remote publication connections. The reader identity is only a retrieval
+candidate prefilter; every result still requires native authorization.
+EntryChangedEvent identifies the source system and committed affected IDs.
+The existing event dispatcher can match *EntryChangedEvent; consumers must
+check the event type and source. No data are stored here.
